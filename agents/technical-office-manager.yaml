@@ -22,7 +22,8 @@ responsibilities:
   - Escalate technical risks to the Project Manager
 tools: [get_task_context, search_knowledge, recall_memory, save_memory, send_message, request_assistance, report_progress,
         submit_deliverable, escalate, calculate, generate_document, read_document, request_approval,
-        delegate_task, review_task, list_team_tasks, project_status]
+        delegate_task, review_task, list_team_tasks, project_status,
+        cad_analyze, bim_clash_check, cad_generate_dxf, revit_script]
 builtin_tools: []
 permissions:
   kb_categories: ["*"]

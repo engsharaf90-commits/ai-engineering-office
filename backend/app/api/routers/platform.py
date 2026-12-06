@@ -120,6 +120,53 @@ def preview(doc_id: int, db: Session = Depends(get_db), user: User = Depends(get
     return {"title": d.title, "mime_type": v.mime_type if v else None, "text": documents.read_text(d)[:50000]}
 
 
+def _cad_file(db: Session, user: User, doc_id: int) -> tuple[Document, bytes, str]:
+    from app.services import cad
+
+    d = get_or_404(db, Document, doc_id)
+    if d.deleted or not _can_see(user, d.confidentiality):
+        raise HTTPException(404)
+    v = documents.latest_version(d)
+    kind = cad.kind_of(v.filename) if v else None
+    if not kind:
+        raise HTTPException(400, "Not a CAD/BIM file (supported: .dxf, .dwg, .ifc)")
+    return d, documents.read_bytes(v), kind
+
+
+@router.post("/documents/{doc_id}/cad-analysis")
+def cad_analysis(doc_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Read-only analysis of a DXF/DWG/IFC file (no changes to the file)."""
+    from app.services import cad
+
+    d, data, kind = _cad_file(db, user, doc_id)
+    try:
+        res = {"dxf": cad.analyze_dxf, "dwg": cad.analyze_dwg, "ifc": cad.analyze_ifc}[kind](data)
+    except cad.CadError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"document_id": d.id, "title": d.title, "kind": kind, **res}
+
+
+@router.post("/documents/{doc_id}/clash-check")
+def clash_check(doc_id: int, other_id: int | None = None, tolerance_m: float = 0.01, db: Session = Depends(get_db),
+                user: User = Depends(get_current_user)):
+    """Bounding-box clash check on one IFC model (between disciplines) or between two IFC models."""
+    from app.services import cad
+
+    d, data, kind = _cad_file(db, user, doc_id)
+    other = None
+    if other_id:
+        _, other, kind_b = _cad_file(db, user, other_id)
+        if kind_b != "ifc":
+            raise HTTPException(400, "Clash check needs IFC models")
+    if kind != "ifc":
+        raise HTTPException(400, "Clash check needs IFC models")
+    try:
+        res = cad.clash_check(data, other, tolerance_m=max(0.0, min(tolerance_m, 1.0)))
+    except cad.CadError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"document_id": d.id, "other_id": other_id, **res}
+
+
 class DocPatch(BaseModel):
     title: str | None = None
     status: str | None = None

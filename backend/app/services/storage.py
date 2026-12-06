@@ -12,7 +12,7 @@ from app.core.config import get_settings
 
 settings = get_settings()
 ALLOWED_EXT = {".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md", ".csv", ".json", ".png", ".jpg", ".jpeg",
-               ".dwg", ".dxf", ".ifc", ".rvt", ".zip"}
+               ".dwg", ".dxf", ".ifc", ".rvt", ".zip", ".py"}
 
 
 class StorageError(RuntimeError):

@@ -28,6 +28,10 @@ tools:
 - generate_document
 - read_document
 - request_approval
+- cad_analyze
+- bim_clash_check
+- cad_generate_dxf
+- revit_script
 builtin_tools: []
 permissions:
   kb_categories:

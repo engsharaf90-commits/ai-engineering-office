@@ -14,10 +14,12 @@ _Last updated: 2026-12-06_
 | 6 | Integrations (Google, LinkedIn, Facebook, YouTube, tender feeds, APS, Office/PDF, web) with demo adapters | ✅ Done (live accounts not yet connected) |
 | 7 | Governance & security: approval gates, injection guard, encryption, kill switch, production checks, login throttling | ✅ Done |
 | 8 | Validation: backend test suite, Docker stack, UI walkthrough | ✅ Done (see "Verification") |
+| 9 | CAD/BIM stage 1 (free, server-side): read DXF/DWG/IFC, clash check, preliminary DXF drawings, pyRevit/Dynamo scripts | ✅ Done |
+| 10 | CAD/BIM stage 2: live bridge into AutoCAD and Revit 2025 on the CEO's Windows PC | 🚧 In progress |
 
 ## Verification performed
 
-- **Backend tests:** `pytest` → 31 passed (core, orchestration end-to-end with a scripted engine, API & workflows),
+- **Backend tests:** `pytest` → 50 passed (19 of them CAD/BIM) (core, orchestration end-to-end with a scripted engine, API & workflows),
   including: lifecycle transitions, delegation & consolidation, internal review/revision limits, approval gates and
   executors, injection detection, KB permissions & citations, metrics returning "no data", command routing in Arabic
   and English, scheduled and pipeline workflows.
@@ -35,6 +37,17 @@ _Last updated: 2026-12-06_
   Command Center.
 - **Live integrations** (Gmail, Drive, Calendar, YouTube, LinkedIn, Facebook, tender feeds, APS) are implemented
   against the official APIs but have only been tested with demo data. Connect them from Integrations.
+
+## CAD / BIM (stage 1)
+
+- `backend/app/services/cad.py`: DXF reading (layers, lengths, closed areas, blocks, dimensions, texts), DWG via a
+  free converter (LibreDWG `dwg2dxf` or ODA File Converter must be installed), IFC reading (storeys, element counts,
+  spaces and quantities from the model's quantity sets — never estimated), bounding-box clash check (one model
+  between disciplines, or two models), preliminary DXF generation (stamped NOT FOR CONSTRUCTION), pyRevit/Dynamo
+  script templates (scripts are stored, never run by the office).
+- Agent tools: `cad_analyze`, `bim_clash_check`, `cad_generate_dxf`, `revit_script` (technical team only).
+- Documents screen: "Analyse drawing/model" for .dxf/.dwg/.ifc and "Clash check" for .ifc.
+- Revit files (.rvt) cannot be read directly: export IFC from Revit, or use the stage 2 bridge.
 
 ## Dashboard screens
 

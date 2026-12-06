@@ -2,13 +2,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Archive, Download, Eye, Share2, Trash2, Upload } from "lucide-react";
+import { Archive, Boxes, Download, Eye, Ruler, Share2, Trash2, Upload } from "lucide-react";
 import { api, fileUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { fmtDate } from "@/lib/format";
-import { Badge, Button, Card, Field, Input, Loading, Modal, PageHeader, Select, StatusBadge, Table, useAction } from "@/components/ui";
+import { Badge, Button, Card, DataView, Field, Input, Loading, Modal, PageHeader, Select, StatusBadge, Table, useAction } from "@/components/ui";
 
 const CATS = ["deliverable", "drawing", "report", "specification", "boq", "calculation", "proposal", "tender", "marketing", "contract", "correspondence", "upload", "other"];
 const CONF = ["public", "internal", "confidential", "restricted"];
@@ -68,7 +68,13 @@ function DocDetail({ id, onClose }: { id: number | null; onClose: () => void }) 
   const file = useRef<HTMLInputElement>(null);
   const { run, toast, busy } = useAction();
   const ar = lang === "ar";
-  useEffect(() => setPreview(null), [id]);
+  const [cad, setCad] = useState<any>(null);
+  const [otherId, setOtherId] = useState("");
+  useEffect(() => { setPreview(null); setCad(null); }, [id]);
+  const lastFile: string = (d?.versions?.[d.versions.length - 1]?.filename || "").toLowerCase();
+  const cadKind = /\.(dxf|dwg)$/.test(lastFile) ? "cad" : lastFile.endsWith(".ifc") ? "ifc" : null;
+  const analyze = () => run(async () => setCad({ title: ar ? "تحليل الملف" : "File analysis", data: await api(`/documents/${id}/cad-analysis`, { method: "POST" }) }));
+  const clash = () => run(async () => setCad({ title: ar ? "فحص التعارضات" : "Clash check", data: await api(`/documents/${id}/clash-check${otherId ? `?other_id=${Number(otherId)}` : ""}`, { method: "POST" }) }));
   const loadPreview = () => run(async () => setPreview(await api(`/documents/${id}/preview`)));
   const newVersion = (f: File) => run(async () => {
     const form = new FormData();
@@ -102,6 +108,7 @@ function DocDetail({ id, onClose }: { id: number | null; onClose: () => void }) 
           <div className="flex flex-wrap gap-2">
             <a href={fileUrl(`/documents/${d.id}/download`)}><Button variant="outline"><Download className="size-4" />{t("download")}</Button></a>
             <Button variant="outline" onClick={loadPreview} disabled={busy}><Eye className="size-4" />{t("preview")}</Button>
+            {cadKind && <Button variant="outline" onClick={analyze} disabled={busy}><Ruler className="size-4" />{ar ? "تحليل الرسم/النموذج" : "Analyse drawing/model"}</Button>}
             {canManage && (
               <>
                 <input ref={file} type="file" className="hidden" onChange={(e) => e.target.files?.[0] && newVersion(e.target.files[0])} />
@@ -116,6 +123,18 @@ function DocDetail({ id, onClose }: { id: number | null; onClose: () => void }) 
               <Field label={ar ? "مشاركة خارجية (تتطلب موافقتك)" : "External share (requires your approval)"}><Input type="email" value={shareTo} onChange={(e) => setShareTo(e.target.value)} dir="ltr" placeholder="name@example.com" /></Field>
               <Button variant="outline" onClick={share} disabled={!shareTo || busy}><Share2 className="size-4" />{ar ? "طلب" : "Request"}</Button>
             </div>
+          )}
+          {cadKind === "ifc" && (
+            <div className="flex items-end gap-2">
+              <Field label={ar ? "فحص التعارضات — رقم نموذج IFC آخر (اختياري، مثلاً الكهروميكانيكال)" : "Clash check — another IFC model id (optional, e.g. MEP)"}><Input value={otherId} onChange={(e) => setOtherId(e.target.value.replace(/\D/g, ""))} dir="ltr" placeholder="12" /></Field>
+              <Button variant="outline" onClick={clash} disabled={busy}><Boxes className="size-4" />{ar ? "افحص" : "Check"}</Button>
+            </div>
+          )}
+          {cad && (
+            <Card title={cad.title}>
+              <p className="mb-2 text-xs text-muted">{ar ? "الأرقام مقروءة من الملف نفسه فقط. أي رسم أو نتيجة تحتاج مراجعة مهندس قبل الاعتماد." : "Figures are read from the file only. Results need an engineer's review before use."}</p>
+              <DataView value={cad.data} />
+            </Card>
           )}
           {preview && <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-panel-2 p-3 text-xs">{preview.text || (ar ? "لا يمكن عرض هذا النوع من الملفات" : "No text preview for this file type")}</pre>}
         </div>

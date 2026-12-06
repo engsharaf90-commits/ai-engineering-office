@@ -29,6 +29,8 @@ tools:
 - read_document
 - review_task
 - request_approval
+- cad_analyze
+- bim_clash_check
 builtin_tools: []
 permissions:
   kb_categories:

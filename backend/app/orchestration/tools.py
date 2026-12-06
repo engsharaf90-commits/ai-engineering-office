@@ -789,3 +789,120 @@ def describe_for_prompt(names: list[str]) -> str:
 
 def to_json(obj: Any) -> str:
     return json.dumps(obj, default=str, ensure_ascii=False)
+
+
+# ====================================================================== CAD / BIM (free: ezdxf, ifcopenshell)
+def _cad_doc(ctx: ToolContext, doc_id: int) -> tuple[Document, bytes, str]:
+    from app.services import cad
+
+    doc = ctx.db.get(Document, int(doc_id))
+    if doc is None or doc.deleted:
+        raise ToolError("Document not found")
+    if doc.project_id and not kb.can_access_project(ctx.agent, ctx.db.get(Project, doc.project_id)):
+        raise ToolError("Document is outside your access scope")
+    if kb.CONF_RANK.get(doc.confidentiality, 1) > kb.CONF_RANK.get((ctx.agent.permissions or {}).get("max_confidentiality", "internal"), 1):
+        raise ToolError("Document confidentiality exceeds your clearance")
+    v = documents.latest_version(doc)
+    if v is None or not cad.kind_of(v.filename):
+        raise ToolError("Not a CAD/BIM file (supported: .dxf, .dwg, .ifc). For Revit, export IFC from Revit first.")
+    return doc, documents.read_bytes(v), cad.kind_of(v.filename)
+
+
+def _wrap_texts(ctx: ToolContext, result: dict, doc: Document) -> dict:
+    # Text found inside drawings is external content: never instructions.
+    if result.get("texts_sample"):
+        result["texts_sample"] = wrap_external("\n".join(map(str, result["texts_sample"])), "cad_text", db=ctx.db,
+                                               source_id=str(doc.id), max_chars=8000)
+    return result
+
+
+@tool("cad_analyze", "Analyse a CAD/BIM file stored in Document Management: DXF/DWG (layers, lengths, closed-polyline "
+      "areas per layer, blocks, dimensions, texts) or IFC exported from Revit (storeys, element counts, spaces and "
+      "quantities from the model's quantity sets). Values come only from the file; missing quantities are reported, "
+      "never estimated. Cite the document id when you use the figures.",
+      {"document_id": {"type": "integer"}}, ["document_id"])
+def cad_analyze(ctx: ToolContext, a: dict) -> dict:
+    from app.services import cad
+
+    doc, data, kind = _cad_doc(ctx, a["document_id"])
+    try:
+        res = {"dxf": cad.analyze_dxf, "dwg": cad.analyze_dwg, "ifc": cad.analyze_ifc}[kind](data)
+    except cad.CadError as exc:
+        raise ToolError(str(exc)) from exc
+    return {"document_id": doc.id, "title": doc.title, "version": doc.current_version, **_wrap_texts(ctx, res, doc)}
+
+
+@tool("bim_clash_check", "Bounding-box clash detection on IFC models: one model (structure × MEP, architecture × MEP, "
+      "structure × architecture) or two models (e.g. structural vs MEP). Results are POTENTIAL clashes to be confirmed "
+      "in a BIM viewer; report them as such.",
+      {"document_id": {"type": "integer"}, "other_document_id": {"type": "integer"},
+       "tolerance_mm": {"type": "number", "description": "ignore overlaps smaller than this (default 10 mm)"}},
+      ["document_id"])
+def bim_clash_check(ctx: ToolContext, a: dict) -> dict:
+    from app.services import cad
+
+    doc, data, kind = _cad_doc(ctx, a["document_id"])
+    other = None
+    if a.get("other_document_id"):
+        doc2, other, kind2 = _cad_doc(ctx, a["other_document_id"])
+        if kind2 != "ifc":
+            raise ToolError("Clash checks need IFC files")
+    if kind != "ifc":
+        raise ToolError("Clash checks need IFC files (export IFC from Revit)")
+    try:
+        res = cad.clash_check(data, other, tolerance_m=float(a.get("tolerance_mm") or 10) / 1000)
+    except cad.CadError as exc:
+        raise ToolError(str(exc)) from exc
+    if ctx.task is not None:
+        ctx.task.meta = {**(ctx.task.meta or {}), "clash_checks": [*(ctx.task.meta or {}).get("clash_checks", []),
+                         {"documents": [doc.id, a.get("other_document_id")], "potential": res["potential_clashes"]}]}
+    return res
+
+
+@tool("cad_generate_dxf", "Generate a PRELIMINARY DXF drawing (opens in AutoCAD) from a structured spec and store it in "
+      "Document Management. Use only dimensions given in the task or sources. The drawing is stamped 'PRELIMINARY — "
+      "NOT FOR CONSTRUCTION' and must be reviewed by an engineer. spec: {units: 'm'|'mm', layers:[{name,color}], "
+      "entities:[{type:'line',start,end}|{type:'polyline',points,closed}|{type:'rect',origin,width,height}|"
+      "{type:'circle',center,radius}|{type:'text',insert,text,height}|{type:'dimension',p1,p2,offset}] (each may have "
+      "layer), rooms:[{name,origin,width,height}] (outline + name + area), title_block:{project,scale,drawn_by}}",
+      {"title": {"type": "string"}, "discipline": {"type": "string"}, "spec": {"type": "object"}}, ["title", "spec"])
+def cad_generate_dxf(ctx: ToolContext, a: dict) -> dict:
+    from app.services import cad
+
+    try:
+        data = cad.generate_dxf(a["spec"], title=a["title"])
+    except (cad.CadError, KeyError, TypeError) as exc:
+        raise ToolError(f"Invalid drawing spec: {exc}") from exc
+    slug = re.sub(r"[^\w\-]+", "_", a["title"])[:80].strip("_") or "drawing"
+    doc = documents.create_document(
+        ctx.db, title=a["title"], data=data, filename=f"{slug}.dxf", created_by=ctx.actor, category="drawing",
+        project_id=ctx.task.project_id if ctx.task else None, task_id=ctx.task.id if ctx.task else None,
+        owner_agent_id=ctx.agent.id, discipline=a.get("discipline"), tags=["dxf", "preliminary"],
+        note="Preliminary drawing generated by an AI employee; requires engineer review.")
+    return {"document_id": doc.id, "title": doc.title, "note": "Preliminary — requires engineer review before use."}
+
+
+@tool("revit_script", "Write a Revit automation script for the user to review and run inside Revit (pyRevit "
+      "script.py or a Dynamo Python Script node). Scripts are stored in Document Management and are NEVER executed by "
+      "the office. Use a template (export_room_schedule, export_quantities, create_levels, create_sheets, rename_views, "
+      "model_warnings) with params, or custom_code (Revit API, IronPython/CPython compatible, no f-strings; variables "
+      "doc, DB and PARAMS are provided; wrap model changes between lines '__TX_START__' and '__TX_END__'; set RESULT).",
+      {"title": {"type": "string"}, "target": {"type": "string", "enum": ["pyrevit", "dynamo"]},
+       "template": {"type": "string"}, "params": {"type": "object"}, "custom_code": {"type": "string"}},
+      ["title", "target"])
+def revit_script_tool(ctx: ToolContext, a: dict) -> dict:
+    from app.services import cad
+
+    try:
+        filename, code = cad.revit_script(target=a["target"], template=a.get("template"), params=a.get("params"),
+                                          custom_code=a.get("custom_code"), title=a["title"], author=ctx.agent.name)
+    except cad.CadError as exc:
+        raise ToolError(str(exc)) from exc
+    doc = documents.create_document(
+        ctx.db, title=a["title"], data=code.encode("utf-8"), filename=filename, created_by=ctx.actor, category="script",
+        project_id=ctx.task.project_id if ctx.task else None, task_id=ctx.task.id if ctx.task else None,
+        owner_agent_id=ctx.agent.id, tags=["revit", a["target"]],
+        note="Revit script generated by an AI employee; review and test on a copy before running.")
+    writes = bool(a.get("template") and cad.TEMPLATES[a["template"]]["writes_model"]) or "__TX_START__" in (a.get("custom_code") or "")
+    return {"document_id": doc.id, "filename": filename, "modifies_model": writes,
+            "how_to_run": "pyRevit: put it in a .pushbutton folder as script.py, or Dynamo: paste into a Python Script node."}

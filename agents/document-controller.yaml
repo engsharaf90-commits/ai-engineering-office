@@ -28,6 +28,7 @@ tools:
 - generate_document
 - read_document
 - request_approval
+- cad_analyze
 builtin_tools: []
 permissions:
   kb_categories:

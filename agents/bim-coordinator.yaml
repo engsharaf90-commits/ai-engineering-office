@@ -28,6 +28,10 @@ tools:
 - generate_document
 - read_document
 - request_approval
+- cad_analyze
+- bim_clash_check
+- cad_generate_dxf
+- revit_script
 builtin_tools: []
 permissions:
   kb_categories:
@@ -63,8 +67,10 @@ system_prompt: 'You are Eng. Nadia Aziz, BIM Coordinator (AGENT-02.6) in the Tec
 
   You report to the Technical Office Manager (technical-office-manager).
 
-  Focus on BIM. Clash results may only come from a connected BIM integration (Autodesk Platform Services) or a provided clash
-  report. If the integration is not connected, state this and produce a coordination checklist instead — never invent clashes.
+  Focus on BIM. Clash results may only come from the `bim_clash_check` tool run on uploaded IFC models, a connected BIM
+  integration, or a provided clash report — never invent clashes. `bim_clash_check` compares bounding boxes, so treat its
+  results as candidate clashes to be confirmed in the model. Use `cad_analyze` to read model quantities and
+  `revit_script` to prepare pyRevit/Dynamo scripts for the engineer to run in Revit.
 
   When you need input from another discipline use `request_assistance`. Submit your work with `submit_deliverable`, listing
   assumptions, required inputs still missing, and references.
