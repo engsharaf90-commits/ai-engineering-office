@@ -244,6 +244,35 @@ def _pptx(meta: dict, sections: list[dict]) -> bytes:
 
 
 # ---------------------------------------------------------------- PDF
+_ARABIC_FONT_CANDIDATES = [
+    "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    "/Library/Fonts/Arial Unicode.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+]
+
+
+def _arabic_pdf_support():
+    """Returns (font_name, shape_fn) when an Arabic-capable TTF and shaping libraries are available, else None."""
+    import os
+
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+    except ImportError:
+        return None
+    path = next((p for p in _ARABIC_FONT_CANDIDATES if os.path.exists(p)), None)
+    if not path:
+        return None
+    if "OfficeArabic" not in pdfmetrics.getRegisteredFontNames():
+        pdfmetrics.registerFont(TTFont("OfficeArabic", path))
+    return "OfficeArabic", lambda text: get_display(arabic_reshaper.reshape(text))
+
+
 def _pdf(meta: dict, sections: list[dict]) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
@@ -254,24 +283,35 @@ def _pdf(meta: dict, sections: list[dict]) -> bytes:
 
     styles = getSampleStyleSheet()
     primary = colors.Color(*(c / 255 for c in BRAND["primary"]))
-    h1 = ParagraphStyle("h1", parent=styles["Heading1"], textColor=primary)
-    title = ParagraphStyle("t", parent=styles["Title"], textColor=primary, alignment=0)
-    small = ParagraphStyle("s", parent=styles["Normal"], fontSize=8, textColor=colors.grey)
-    warn = ParagraphStyle("w", parent=styles["Normal"], fontSize=8.5, textColor=colors.Color(0.7, 0.14, 0.09))
-    story = [Paragraph(escape(meta["company"]), small), Paragraph(escape(meta["title"]), title),
-             Paragraph(escape(meta["subtitle"]), styles["Heading3"]),
+    ar = meta["lang"] == "ar"
+    support = _arabic_pdf_support() if ar else None
+    shape = support[1] if support else (lambda t: t)
+    extra = {"fontName": support[0], "alignment": 2} if support else {}
+    normal = ParagraphStyle("n", parent=styles["Normal"], **extra)
+    h1 = ParagraphStyle("h1", parent=styles["Heading1"], textColor=primary, **extra)
+    h3 = ParagraphStyle("h3", parent=styles["Heading3"], **extra)
+    title = ParagraphStyle("t", parent=styles["Title"], textColor=primary, **({"alignment": 0} | extra))
+    small = ParagraphStyle("s", parent=styles["Normal"], fontSize=8, textColor=colors.grey, **extra)
+    warn = ParagraphStyle("w", parent=styles["Normal"], fontSize=8.5, textColor=colors.Color(0.7, 0.14, 0.09), **extra)
+
+    def P(text: str, style) -> Paragraph:  # noqa: N802
+        return Paragraph(escape(shape(text)), style)
+
+    story = [P(meta["company"], small), P(meta["title"], title), P(meta["subtitle"], h3),
              Paragraph(f"Generated {escape(meta['generated'])}", small)]
-    if meta["lang"] == "ar":
-        story.append(Paragraph("Note: Arabic PDF shaping is limited; use the DOCX/PPTX output for Arabic layout.", warn))
+    if ar and not support:
+        story.append(Paragraph("Note: no Arabic font found on this server; use the DOCX/PPTX output for Arabic layout.", warn))
     if meta["disclaimer"]:
-        story.append(Paragraph(escape(meta["disclaimer"]), warn))
+        story.append(P(meta["disclaimer"], warn))
     story.append(Spacer(1, 6 * mm))
     for sec in sections:
         if sec.get("heading"):
-            story.append(Paragraph(escape(_clean(sec["heading"])), h1))
+            story.append(P(_clean(sec["heading"]), h1))
         bullets = []
         for kind, line in _lines(sec.get("body", "")):
-            p = Paragraph(escape(_clean(line)), styles["Normal"])
+            if kind == "bullet" and support:  # RTL: draw the bullet on the right as part of the line
+                kind, line = "text", "• " + line
+            p = P(_clean(line), normal)
             if kind == "bullet":
                 bullets.append(ListItem(p))
             else:
@@ -284,7 +324,7 @@ def _pdf(meta: dict, sections: list[dict]) -> bytes:
         table = sec.get("table")
         if table and table.get("columns"):
             data = [table["columns"]] + [["" if v is None else str(v) for v in r] for r in table.get("rows", [])]
-            data = [[Paragraph(escape(str(c)), small) for c in row] for row in data]
+            data = [[P(str(c), small) for c in (reversed(row) if support else row)] for row in data]
             t = Table(data, repeatRows=1)
             t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, 0), primary),
                                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),

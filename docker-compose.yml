@@ -1,0 +1,76 @@
+# AI Engineering Office — local, free setup.
+#   1. cp .env.example .env   (then edit SECRET_KEY and BOOTSTRAP_CEO_PASSWORD)
+#   2. docker compose up -d --build
+#   3. Free AI: docker compose run --rm worker python -m app.cli claude-token
+#      → paste the token into .env as CLAUDE_CODE_OAUTH_TOKEN, then: docker compose up -d
+#   Dashboard: http://localhost:3000   API docs: http://localhost:8000/api/docs
+# All ports are bound to 127.0.0.1 so nothing is exposed to your network by default.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql+psycopg://aioffice:${POSTGRES_PASSWORD:-aioffice}@db:5432/aioffice
+    REDIS_URL: redis://redis:6379/0
+    STORAGE_DIR: /app/storage
+  volumes:
+    - storage:/app/storage
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: aioffice
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aioffice}
+      POSTGRES_DB: aioffice
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aioffice -d aioffice"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/api/system/health')"]
+      interval: 10s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  storage:

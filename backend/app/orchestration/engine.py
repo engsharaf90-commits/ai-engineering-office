@@ -103,6 +103,8 @@ class ClaudeAgentSDKEngine(AIEngine):
         env = {}
         if settings.anthropic_api_key:
             env["ANTHROPIC_API_KEY"] = settings.anthropic_api_key
+        elif settings.claude_code_oauth_token:
+            env["CLAUDE_CODE_OAUTH_TOKEN"] = settings.claude_code_oauth_token
         options = ClaudeAgentOptions(
             system_prompt=agent.system_prompt,
             model=model,
@@ -189,7 +191,8 @@ def subscription_login_available() -> bool:
     from pathlib import Path
 
     home = Path.home()
-    return bool(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")) or (home / ".claude" / ".credentials.json").exists()
+    return (bool(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN") or get_settings().claude_code_oauth_token)
+            or (home / ".claude" / ".credentials.json").exists())
 
 
 def engine_auth_mode() -> str:
@@ -213,8 +216,10 @@ def get_engine() -> AIEngine:
         _engine = ClaudeAgentSDKEngine()
     else:
         _engine = UnavailableEngine(
-            "AI engine not signed in. Free option: run `claude` once on this computer and sign in with your Claude "
-            "plan (usage counts against your plan limits). Paid option: set ANTHROPIC_API_KEY in .env.")
+            "AI engine not signed in. Free option: run `python -m app.cli claude-token` (Docker: `docker compose run "
+            "--rm worker python -m app.cli claude-token`), sign in with your Claude plan, put the printed token in .env "
+            "as CLAUDE_CODE_OAUTH_TOKEN and restart. Usage counts against your plan limits. "
+            "Paid option: set ANTHROPIC_API_KEY in .env.")
     return _engine
 
 

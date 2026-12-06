@@ -12,6 +12,12 @@ from app.core.config import get_settings
 
 settings = get_settings()
 logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("aieo")
+
+if settings.environment == "production" and settings.production_problems():
+    raise RuntimeError("Refusing to start in production: " + "; ".join(settings.production_problems()))
+for _p in settings.production_problems():
+    log.warning("SECURITY (ok for local use, fix before exposing to a network): %s", _p)
 
 app = FastAPI(title=settings.app_name, version="1.0.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,

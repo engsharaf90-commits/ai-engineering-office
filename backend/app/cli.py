@@ -5,6 +5,8 @@ python -m app.cli gen-agents      # regenerate .claude/agents/*.md from agents/*
 python -m app.cli create-user EMAIL NAME ROLE
 python -m app.cli run-workflow ID
 python -m app.cli demo on|off     # enable/disable clearly-labelled demo adapters (gmail, tenders, social)
+python -m app.cli claude-token    # FREE AI: sign in with your Claude plan and print a token for CLAUDE_CODE_OAUTH_TOKEN
+python -m app.cli engine-status   # show whether the AI engine is signed in
 """
 from __future__ import annotations
 
@@ -83,6 +85,26 @@ def demo(on: bool) -> None:
         print("demo adapters", "enabled" if on else "disabled")
 
 
+def claude_token() -> None:
+    """Runs the Claude Code CLI bundled with claude-agent-sdk: `claude setup-token`.
+
+    It opens a browser sign-in for your Claude Pro/Max plan and prints a long-lived token. Put it in .env as
+    CLAUDE_CODE_OAUTH_TOKEN=... and restart the worker. Usage then counts against your plan limits (no API bill).
+    """
+    import os
+    import shutil
+    from pathlib import Path
+
+    import claude_agent_sdk
+
+    bundled = Path(claude_agent_sdk.__file__).parent / "_bundled" / "claude"
+    exe = str(bundled) if bundled.exists() else shutil.which("claude")
+    if not exe:
+        print("Claude Code CLI not found. Install it from https://claude.com/claude-code and run: claude setup-token")
+        sys.exit(1)
+    os.execv(exe, [exe, "setup-token"])
+
+
 def main(argv: list[str]) -> None:
     cmd = argv[0] if argv else "help"
     if cmd == "init":
@@ -104,6 +126,15 @@ def main(argv: list[str]) -> None:
             print(run.status, run.output.get("markdown") or run.output)
     elif cmd == "demo":
         demo(argv[1] == "on")
+    elif cmd == "claude-token":
+        claude_token()
+    elif cmd == "engine-status":
+        from app.orchestration.engine import engine_auth_mode, get_engine
+
+        e = get_engine()
+        print(f"engine={e.name} available={e.available} auth={engine_auth_mode()}")
+        if not e.available:
+            print(getattr(e, "reason", ""))
     else:
         print(__doc__)
 

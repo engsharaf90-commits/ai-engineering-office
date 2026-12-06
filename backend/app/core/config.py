@@ -32,6 +32,7 @@ class Settings(BaseSettings):
 
     # --- AI engine (Claude Agent SDK) ---
     anthropic_api_key: str | None = None
+    claude_code_oauth_token: str | None = None  # free: Claude plan sign-in token from `python -m app.cli claude-token`
     ai_engine: str = "auto"  # auto | claude_agent_sdk | disabled
     model_high: str = "claude-opus-5-5"      # complex engineering, management, review
     model_balanced: str = "claude-sonnet-5-5"  # standard professional work
@@ -64,7 +65,7 @@ class Settings(BaseSettings):
     # --- Integrations (all optional; missing => adapter reports not_configured / demo) ---
     google_client_id: str | None = None
     google_client_secret: str | None = None
-    google_redirect_uri: str = "http://localhost:8000/api/integrations/google/callback"
+    google_redirect_uri: str = "http://localhost:3000/api/integrations/google/callback"
     linkedin_client_id: str | None = None
     linkedin_client_secret: str | None = None
     facebook_app_id: str | None = None
@@ -72,6 +73,17 @@ class Settings(BaseSettings):
     aps_client_id: str | None = None
     aps_client_secret: str | None = None
     enable_demo_adapters: bool = True
+
+    def production_problems(self) -> list[str]:
+        """Settings that are unsafe outside local development."""
+        problems = []
+        if self.secret_key.startswith("change-me") or self.secret_key.startswith("dev-secret") or len(self.secret_key) < 32:
+            problems.append("SECRET_KEY must be a random value of at least 32 characters")
+        if self.bootstrap_ceo_password in ("ChangeMe!2026", "change-me"):
+            problems.append("BOOTSTRAP_CEO_PASSWORD is still the example value")
+        if "*" in self.cors_origins:
+            problems.append("CORS_ORIGINS must list explicit origins")
+        return problems
 
     @property
     def cors_origin_list(self) -> list[str]:

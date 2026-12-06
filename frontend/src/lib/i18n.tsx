@@ -70,8 +70,8 @@ const dict = {
   automationStopped: ["All automation is stopped by the CEO", "كل الأتمتة متوقفة بأمر من الرئيس التنفيذي"],
   engineOff: ["AI engine is not connected", "محرك الذكاء الاصطناعي غير متصل"],
   engineOffHint: [
-    "Free option: run `claude` once on the server computer and sign in with your Claude plan, then restart the worker.",
-    "الخيار المجاني: شغّل الأمر `claude` مرة واحدة على جهاز الخادم وسجّل الدخول بحساب خطة Claude، ثم أعد تشغيل العامل.",
+    "Free option: run `python -m app.cli claude-token`, sign in with your Claude plan, put the token in .env (CLAUDE_CODE_OAUTH_TOKEN) and restart. See Settings.",
+    "الخيار المجاني: شغّل `python -m app.cli claude-token` وسجّل الدخول بحساب خطة Claude، ثم ضع الرمز في ملف ‎.env باسم CLAUDE_CODE_OAUTH_TOKEN وأعد التشغيل. التفاصيل في الإعدادات.",
   ],
   demo: ["DEMO", "تجريبي"],
   current: ["Current assignment", "المهمة الحالية"],

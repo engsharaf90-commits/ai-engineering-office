@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -37,11 +38,25 @@ class LoginIn(BaseModel):
     password: str
 
 
+# Simple in-process brute-force protection for the login endpoint.
+LOGIN_MAX_FAILURES = 8
+LOGIN_WINDOW_SECONDS = 600
+_FAILED_LOGINS: dict[str, list[float]] = {}
+
+
 @router.post("/auth/login")
 def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    ip = request.client.host if request.client else "?"
+    key = f"{ip}|{body.email.lower()}"
+    now_ts = time.time()
+    recent = [t for t in _FAILED_LOGINS.get(key, []) if now_ts - t < LOGIN_WINDOW_SECONDS]
+    if len(recent) >= LOGIN_MAX_FAILURES:
+        raise HTTPException(429, "Too many failed attempts. Try again in a few minutes.")
     user = db.scalar(select(User).where(func.lower(User.email) == body.email.lower()))
     if not user or not user.is_active or not verify_password(body.password, user.password_hash):
+        _FAILED_LOGINS[key] = [*recent, now_ts]
         raise HTTPException(401, "Invalid email or password")
+    _FAILED_LOGINS.pop(key, None)
     audit_user(db, request, user, "auth.login")
     db.commit()
     return {"access_token": create_access_token(user), "token_type": "bearer", "user": to_dict(user)}
