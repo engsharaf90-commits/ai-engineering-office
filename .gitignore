@@ -10,3 +10,4 @@ storage/
 .pytest_cache/
 coverage/
 frontend/out/
+storage-test/

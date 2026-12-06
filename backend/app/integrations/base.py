@@ -129,4 +129,4 @@ class Adapter:
                 "account_label": row.account_label, "last_sync_at": row.last_sync_at, "last_error": row.last_error,
                 "auth": self.auth, "supports_demo": self.supports_demo, "app_configured": self.configured(),
                 "description": self.description, "docs_url": self.docs_url, "local": self.local,
-                "config": row.config}
+                "config": row.config, "token_fields": getattr(self, "token_fields", None)}
