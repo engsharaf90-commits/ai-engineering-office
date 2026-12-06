@@ -1,0 +1,13 @@
+id: marketing_calendar
+name: Marketing Content Calendar
+formats:
+- xlsx
+columns:
+- Date
+- Platform
+- Type
+- Title
+- Status
+- Owner
+- Campaign
+disclaimer: ''

@@ -1,0 +1,18 @@
+id: engineering_report
+name: Engineering Report
+formats:
+- docx
+- pdf
+sections:
+- Executive Summary
+- Scope and Basis of Design
+- Inputs and Sources
+- Assumptions and Open Items
+- Analysis / Review Findings
+- Calculations (traceable)
+- Code and Standards References
+- Recommendations
+- Approvals and Sign-off
+disclaimer: DRAFT prepared with AI assistance. Engineering content requires review
+  and sign-off by a qualified licensed engineer before use. Not for construction unless
+  stamped.

@@ -1,0 +1,16 @@
+id: tender_proposal
+name: Technical Proposal
+formats:
+- docx
+- pdf
+sections:
+- Cover Letter (draft)
+- Understanding of the Assignment
+- Scope of Work
+- Methodology and Work Plan
+- Deliverables Schedule
+- Team and Resource Allocation
+- Relevant Experience (verified only)
+- Compliance Matrix
+- Assumptions, Exclusions and Risks
+disclaimer: "DRAFT \u2014 not submitted. Submission requires CEO authorisation."

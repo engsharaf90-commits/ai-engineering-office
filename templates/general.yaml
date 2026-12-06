@@ -1,0 +1,9 @@
+id: general
+name: Document
+formats:
+- docx
+- pdf
+- pptx
+- xlsx
+sections: []
+disclaimer: ''

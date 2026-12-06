@@ -1,0 +1,16 @@
+id: progress_report
+name: Project Progress Report
+formats:
+- pptx
+- docx
+- pdf
+sections:
+- Summary
+- Planned vs Actual Progress
+- Milestones
+- Deliverables Status
+- Overdue Items
+- Risks and Issues
+- Decisions Required
+- Next Period Plan
+disclaimer: Figures generated from system data at the stated time.

@@ -1,0 +1,16 @@
+id: company_profile
+name: Company Profile
+formats:
+- pptx
+- docx
+- pdf
+sections:
+- About Us
+- Vision and Mission
+- Services
+- Sectors
+- Selected Projects (verified)
+- Team and Organisation
+- Quality, Health and Safety
+- Contact
+disclaimer: ''

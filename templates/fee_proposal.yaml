@@ -1,0 +1,13 @@
+id: fee_proposal
+name: Commercial / Fee Proposal
+formats:
+- xlsx
+- docx
+sections:
+- Basis of Fees
+- Man-hour Estimate
+- Fee Summary
+- Payment Terms (draft)
+- Exclusions
+disclaimer: DRAFT priced from CEO-approved rate cards only. No commitment until CEO
+  approval.

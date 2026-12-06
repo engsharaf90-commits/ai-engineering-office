@@ -1,0 +1,18 @@
+id: executive_briefing
+name: Executive Briefing
+formats:
+- docx
+- pdf
+- pptx
+sections:
+- Headlines
+- Projects
+- Overdue and At-risk
+- Tenders and Deadlines
+- Business Development
+- Inbox
+- Marketing
+- Pending CEO Approvals
+- AI Operations and Cost
+disclaimer: Generated from live system data. Missing data is shown as 'no data', never
+  as zero.

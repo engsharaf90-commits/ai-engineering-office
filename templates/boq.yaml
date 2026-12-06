@@ -1,0 +1,14 @@
+id: boq
+name: Bill of Quantities
+formats:
+- xlsx
+columns:
+- Item
+- Description
+- Unit
+- Quantity
+- Rate
+- Amount
+- Source / Drawing Ref
+disclaimer: Quantities traceable to referenced drawings/models. Blank rates = no approved
+  rate available.
