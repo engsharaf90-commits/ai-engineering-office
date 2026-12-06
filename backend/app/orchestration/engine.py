@@ -183,16 +183,38 @@ class ScriptedEngine(AIEngine):
 _engine: AIEngine | None = None
 
 
+def subscription_login_available() -> bool:
+    """True when the Claude Code CLI on this machine is signed in with a Claude plan (Pro/Max/Team).
+    Agent SDK usage then draws from the plan's limits instead of pay-as-you-go API billing."""
+    from pathlib import Path
+
+    home = Path.home()
+    return bool(os.environ.get("CLAUDE_CODE_OAUTH_TOKEN")) or (home / ".claude" / ".credentials.json").exists()
+
+
+def engine_auth_mode() -> str:
+    if settings.ai_engine == "disabled":
+        return "disabled"
+    if settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY"):
+        return "api_key"
+    if settings.ai_engine == "claude_agent_sdk" or subscription_login_available():
+        return "subscription"
+    return "none"
+
+
 def get_engine() -> AIEngine:
     global _engine
     if _engine is not None:
         return _engine
-    if settings.ai_engine == "disabled":
+    mode = engine_auth_mode()
+    if mode == "disabled":
         _engine = UnavailableEngine("AI engine disabled in settings (AI_ENGINE=disabled).")
-    elif settings.anthropic_api_key or os.environ.get("ANTHROPIC_API_KEY") or settings.ai_engine == "claude_agent_sdk":
+    elif mode in ("api_key", "subscription"):
         _engine = ClaudeAgentSDKEngine()
     else:
-        _engine = UnavailableEngine("AI engine not configured: set ANTHROPIC_API_KEY in .env to activate the AI employees.")
+        _engine = UnavailableEngine(
+            "AI engine not signed in. Free option: run `claude` once on this computer and sign in with your Claude "
+            "plan (usage counts against your plan limits). Paid option: set ANTHROPIC_API_KEY in .env.")
     return _engine
 
 

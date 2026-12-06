@@ -27,7 +27,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.config import get_settings
 from app.core.db import Base
 
-JSONType = JSONB  # PostgreSQL is the supported database
+JSONType = JSONB(none_as_null=True)  # PostgreSQL is the supported database
 EMBED_DIM = get_settings().embedding_dim
 
 

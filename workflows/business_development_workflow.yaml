@@ -1,0 +1,10 @@
+id: business_development_workflow
+name: Business Development Workflow
+name_ar: سير عمل تطوير الأعمال
+kind: pipeline
+description: Lead identification → CRM registration → Qualification → Company profile customisation → Email proposal draft → CEO approval → Follow-up tracking.
+params: [client_id, title, description, due_in_days]
+stages:
+  - {key: qualify, agent: gmail-marketing-engineer, title: "Register & qualify lead: {title}", description: "Ensure the lead is registered in the CRM (client #{client_id}) with source, qualify it (needs, budget, timeline, authority) and update the stage. {description}"}
+  - {key: profile, agent: company-profile-engineer, title: "Customised company profile: {title}", description: "Prepare a company profile customised to this client's sector and needs (verified facts only), as PPTX and PDF."}
+  - {key: email, agent: gmail-marketing-engineer, title: "Proposal email draft: {title}", description: "Draft a personalised introduction/proposal email to the client attaching the customised profile, and request CEO approval to send (request_send_approval=true). Set next_follow_up in the CRM.", gates: [external_email]}

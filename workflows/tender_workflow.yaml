@@ -1,0 +1,12 @@
+id: tender_workflow
+name: Tender Workflow
+name_ar: سير عمل المناقصات
+kind: pipeline
+description: Opportunity identified → Tender Engineer → Bid/No-Bid Assessment → Technical Engineering Team → Financial Proposal Draft → Project Manager Review → CEO Approval → Submission Package.
+params: [tender_id, title, description, due_in_days]
+stages:
+  - {key: bid_no_bid, agent: tender-engineer, title: "Bid/No-Bid assessment: {title}", description: "Review the tender documents and requirements for tender #{tender_id}. Extract requirements and deadlines, build the compliance matrix and record a scored bid/no-bid recommendation with tender_update.", ceo_approval: true}
+  - {key: technical, agent: technical-office-manager, title: "Technical proposal inputs: {title}", description: "Provide methodology, scope of work, deliverables schedule, team and man-hour estimates (with stated assumptions) for tender #{tender_id}.", delegate: true}
+  - {key: financial, agent: tender-engineer, title: "Technical & financial proposal drafts: {title}", description: "Prepare the technical proposal (template tender_proposal) and the fee proposal using estimate_fee with approved rates only, for tender #{tender_id}."}
+  - {key: pm_review, agent: project-manager, title: "Proposal review: {title}", description: "Review completeness, risks and commercial terms of the proposal package for tender #{tender_id}; list decisions required by the CEO."}
+  - {key: submission, agent: tender-engineer, title: "Submission package: {title}", description: "Assemble the final submission package for tender #{tender_id} and request CEO approval with request_approval (action submit_tender, params.tender_id={tender_id}).", gates: [tender_submission]}

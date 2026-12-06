@@ -1,0 +1,10 @@
+id: system_maintenance
+name: System maintenance (overdue sweep & integration sync)
+name_ar: صيانة النظام
+kind: scheduled
+cron: "*/15 * * * *"
+enabled: true
+description: Marks overdue tasks and recovers stale queue claims every 15 minutes.
+steps:
+  - {type: overdue_sweep}
+  - {type: recover_queue}

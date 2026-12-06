@@ -1,0 +1,13 @@
+id: end_of_day_report
+name: Daily Office Workflow — End-of-Day Performance Report
+name_ar: تقرير الأداء في نهاية اليوم
+kind: scheduled
+cron: "0 18 * * 0-4"
+enabled: true
+description: Summarises tasks completed today, department performance, agent workload, approvals decided and AI cost.
+steps:
+  - {type: overdue_sweep}
+  - {type: day_performance}
+  - {type: pending_approvals}
+  - {type: ai_operations}
+  - {type: compose_briefing, title: End-of-Day Performance Report, document: docx}

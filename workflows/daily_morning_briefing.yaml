@@ -1,0 +1,21 @@
+id: daily_morning_briefing
+name: Daily Office Workflow — Executive Morning Briefing
+name_ar: سير العمل اليومي — الإحاطة الصباحية التنفيذية
+kind: scheduled
+cron: "0 8 * * 0-4"     # 08:00 Sunday–Thursday (office timezone)
+enabled: true
+description: Reviews active projects, pending and overdue tasks, authorised incoming email, tender deadlines, scheduled marketing content and pending approvals, then produces the executive morning briefing (DOCX + dashboard notification).
+steps:
+  - {type: overdue_sweep}
+  - {type: sync_integrations, integrations: [gmail, tender_portals, google_calendar]}
+  - {type: review_projects}
+  - {type: pending_tasks}
+  - {type: inbox_summary}
+  - {type: tender_deadlines, days: 14}
+  - {type: scheduled_content, days: 2}
+  - {type: pending_approvals}
+  - {type: ai_operations}
+  - {type: compose_briefing, title: Executive Morning Briefing, document: docx}
+  - {type: agent_task, agent: gmail-marketing-engineer, when: unprocessed_emails,
+     title: "Triage today's incoming emails",
+     description: "Classify all unprocessed emails, register genuine leads, register tender invitations and notify the Tender Engineer, and prepare reply drafts where appropriate (drafts only)."}

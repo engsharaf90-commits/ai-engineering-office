@@ -1,0 +1,10 @@
+id: marketing_workflow
+name: Marketing Workflow
+name_ar: سير عمل التسويق
+kind: pipeline
+description: Marketing Manager → Platform-Specific Marketing Agents → Content Creation → Technical Fact-Checking → Marketing Review → CEO Approval → Authorized Publishing → Performance Analysis.
+params: [title, description, due_in_days]
+stages:
+  - {key: plan, agent: marketing-manager, title: "Marketing plan & briefs: {title}", description: "Create the plan for: {description}. Delegate platform content creation to the LinkedIn, Facebook and/or YouTube engineers as appropriate.", delegate: true}
+  - {key: fact_check, agent: technical-office-manager, title: "Technical fact-check: {title}", description: "Fact-check every engineering claim in the content created for this campaign (see content calendar items linked to the dependency tasks). List corrections."}
+  - {key: review, agent: marketing-manager, title: "Marketing review & approval requests: {title}", description: "Apply fact-check corrections, review each content item and request CEO approval to publish each approved item (request_approval action publish_content).", gates: [social_publish]}

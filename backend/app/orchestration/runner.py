@@ -152,6 +152,7 @@ async def _run_task(db: Session, task_id: int, worker_id: str) -> str:
     model = model_for(agent)
     run = AgentRun(agent_id=agent.id, task_id=task.id, purpose=mode, engine=engine.name, model=model, status="running")
     db.add(run)
+    task.queued = False  # consumed; tools / routing re-queue it when more work is needed
     db.commit()
     publish("agent_status", agent_id=agent.id, status="working", task_id=task.id, code=task.code, mode=mode)
 
@@ -185,7 +186,7 @@ async def _run_task(db: Session, task_id: int, worker_id: str) -> str:
     else:
         run.status = "success" if not result.is_error else "partial"
         run.error = result.error
-        T.release(db, task, requeue=False)
+        task.claimed_by = task.claimed_at = None
         outcome = lifecycle.finalize_run(db, task, ctx, result.text, review_mode=(mode == "review"))
     db.commit()
     publish("agent_status", agent_id=agent.id, status="available", task_id=task.id, outcome=outcome)

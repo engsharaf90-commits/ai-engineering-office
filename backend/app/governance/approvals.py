@@ -71,7 +71,7 @@ def request_approval(
     db.add(appr)
     db.flush()
     audit(db, "agent" if not requested_by.startswith("user:") else "user", requested_by, "approval.requested",
-          "approval", appr.id, gate=appr.gate_type, action=action)
+          "approval", appr.id, gate=appr.gate_type, requested_action=action)
     notify(db, "approval", f"Approval needed: {title}", summary[:500], link=f"/approvals?id={appr.id}",
            severity="warning")
     publish("approval_requested", approval_id=appr.id, gate=appr.gate_type, title=title, requested_by=requested_by)
@@ -110,6 +110,8 @@ def decide(db: Session, approval: Approval, user: User, decision: str, note: str
 
 
 def execute(db: Session, approval: Approval) -> Approval:
+    from app.services import handlers  # noqa: F401  (registers executors)
+
     action = approval.action.get("action")
     params = approval.action.get("params", {})
     entry = _EXECUTORS.get(action)

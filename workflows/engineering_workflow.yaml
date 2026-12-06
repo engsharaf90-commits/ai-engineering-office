@@ -1,0 +1,11 @@
+id: engineering_workflow
+name: Engineering Workflow
+name_ar: سير العمل الهندسي
+kind: pipeline
+description: CEO instruction → Project Manager → Technical Office Manager → Specialised Engineering Agents → QA/QC Review → Technical Office Manager Review → CEO Approval.
+params: [title, description, project_id, due_in_days]
+stages:
+  - {key: pm_plan, agent: project-manager, title: "Plan & scope: {title}", description: "Define scope, schedule, required deliverables and risks for: {description}. Do not delegate; your plan is input to the Technical Office Manager."}
+  - {key: tom_assign, agent: technical-office-manager, title: "Technical execution: {title}", description: "Using the PM plan (dependency output), delegate discipline work to the specialised engineering agents and consolidate their outputs into one technical package.", delegate: true}
+  - {key: qaqc, agent: qaqc-engineer, title: "QA/QC review: {title}", description: "Perform a full QA/QC review of the consolidated technical package (dependency output). Produce a QA/QC report with non-conformances and required corrections."}
+  - {key: tom_review, agent: technical-office-manager, title: "Final technical review: {title}", description: "Address QA/QC findings, finalise the technical deliverable and submit it for CEO approval.", ceo_approval: true, gates: [client_deliverable]}

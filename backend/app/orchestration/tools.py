@@ -69,10 +69,17 @@ def run_tool(ctx: ToolContext, name: str, args: dict[str, Any]) -> dict[str, Any
         entry["ok"] = True
         out = result if isinstance(result, dict) else {"result": result}
     except (ToolError, calc.CalcError, ValueError, T.InvalidTransition) as exc:
-        ctx.db.rollback()
+        # the savepoint (begin_nested) has already been rolled back; earlier work is preserved
         entry["ok"] = False
         entry["error"] = str(exc)
         out = {"error": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - never crash the agent loop on an internal error
+        import logging
+
+        logging.getLogger(__name__).exception("tool %s failed", name)
+        entry["ok"] = False
+        entry["error"] = f"internal error: {type(exc).__name__}"
+        out = {"error": f"Internal error in tool {name}: {type(exc).__name__}. Report this; do not retry blindly."}
     ctx.tool_log.append(entry)
     publish("agent_tool", agent_id=ctx.agent.id, tool=name, ok=entry["ok"],
             task_id=ctx.task.id if ctx.task else None)
