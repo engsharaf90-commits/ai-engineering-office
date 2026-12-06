@@ -7,7 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routers import business, core, platform, work
+from app.api.routers import bridge as bridge_api, business, core, platform, work
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -38,7 +38,7 @@ async def value_error(_: Request, exc: ValueError):
     return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
-for r in (core.router, work.router, business.router, platform.router):
+for r in (core.router, work.router, business.router, platform.router, bridge_api.router):
     app.include_router(r, prefix="/api")
 
 # Register approval executors.

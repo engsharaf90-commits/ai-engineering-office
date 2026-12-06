@@ -15,11 +15,11 @@ _Last updated: 2026-12-06_
 | 7 | Governance & security: approval gates, injection guard, encryption, kill switch, production checks, login throttling | ✅ Done |
 | 8 | Validation: backend test suite, Docker stack, UI walkthrough | ✅ Done (see "Verification") |
 | 9 | CAD/BIM stage 1 (free, server-side): read DXF/DWG/IFC, clash check, preliminary DXF drawings, pyRevit/Dynamo scripts | ✅ Done |
-| 10 | CAD/BIM stage 2: live bridge into AutoCAD and Revit 2025 on the CEO's Windows PC | 🚧 In progress |
+| 10 | CAD/BIM stage 2: desktop bridge into AutoCAD and Revit 2025 on the CEO's Windows PC | ✅ Built (tested with simulations only — see below) |
 
 ## Verification performed
 
-- **Backend tests:** `pytest` → 50 passed (19 of them CAD/BIM) (core, orchestration end-to-end with a scripted engine, API & workflows),
+- **Backend tests:** `pytest` → 58 passed (19 CAD/BIM, 8 desktop bridge) (core, orchestration end-to-end with a scripted engine, API & workflows),
   including: lifecycle transitions, delegation & consolidation, internal review/revision limits, approval gates and
   executors, injection detection, KB permissions & citations, metrics returning "no data", command routing in Arabic
   and English, scheduled and pipeline workflows.
@@ -48,6 +48,19 @@ _Last updated: 2026-12-06_
 - Agent tools: `cad_analyze`, `bim_clash_check`, `cad_generate_dxf`, `revit_script` (technical team only).
 - Documents screen: "Analyse drawing/model" for .dxf/.dwg/.ifc and "Clash check" for .ifc.
 - Revit files (.rvt) cannot be read directly: export IFC from Revit, or use the stage 2 bridge.
+
+## Desktop bridge (stage 2)
+
+- `bridge/office_bridge.py` runs on the CEO's Windows PC, polls `/api/bridge/poll` with a bridge key (created in
+  Integrations → Desktop bridge) and reports results back. AutoCAD (full version, assumed 2025) is driven over COM
+  (`pywin32`); Revit 2025 through the `bridge/pyrevit/OfficeBridge.extension` pyRevit Routes extension (127.0.0.1).
+- Agent tools: `autocad_command`, `revit_command`, `desktop_command_status` (technical team only).
+- Read and export actions run directly; every change needs (1) the CEO's "Allow changes" switch and (2) a CEO
+  approval (`desktop_modification` gate) and always runs on a `_AI_` copy; originals are never saved over. The kill
+  switch also stops the bridge. Workshared (central) Revit models are refused.
+- **Not verified on real software:** there is no Windows/AutoCAD/Revit in the build environment. The server side and
+  the bridge's safety logic are covered by tests; the COM and Revit API calls need a first run on the CEO's PC.
+  Setup guide (Arabic): `bridge/README.md`.
 
 ## Dashboard screens
 

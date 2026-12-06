@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/hooks";
 import { useI18n } from "@/lib/i18n";
 import { fmtDate } from "@/lib/format";
+import { DesktopBridgeCard } from "@/components/bridge";
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, StatusBadge, Table, Textarea, useAction } from "@/components/ui";
 
 export default function IntegrationsPage() {
@@ -27,6 +28,7 @@ export default function IntegrationsPage() {
         title={t("integrations")}
         subtitle={ar ? "النظام لا يتظاهر أبداً بأنه متصل. البيانات التجريبية تظهر دائماً بعلامة \"تجريبي\". يمكنك إلغاء أي صلاحية في أي وقت." : "The system never pretends to be connected. Demo data is always labelled DEMO. You can revoke any access at any time."}
       />
+      <DesktopBridgeCard />
       <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {(data || []).map((i) => (
           <Card key={i.id} title={<span className="flex items-center gap-2">{i.name}<StatusBadge value={i.status} /></span>} actions={<Badge>{i.category}</Badge>}>

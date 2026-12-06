@@ -70,12 +70,11 @@ function DocDetail({ id, onClose }: { id: number | null; onClose: () => void }) 
   const ar = lang === "ar";
   const [cad, setCad] = useState<any>(null);
   const [otherId, setOtherId] = useState("");
-  useEffect(() => { setPreview(null); setCad(null); }, [id]);
   const lastFile: string = (d?.versions?.[d.versions.length - 1]?.filename || "").toLowerCase();
   const cadKind = /\.(dxf|dwg)$/.test(lastFile) ? "cad" : lastFile.endsWith(".ifc") ? "ifc" : null;
-  const analyze = () => run(async () => setCad({ title: ar ? "تحليل الملف" : "File analysis", data: await api(`/documents/${id}/cad-analysis`, { method: "POST" }) }));
-  const clash = () => run(async () => setCad({ title: ar ? "فحص التعارضات" : "Clash check", data: await api(`/documents/${id}/clash-check${otherId ? `?other_id=${Number(otherId)}` : ""}`, { method: "POST" }) }));
-  const loadPreview = () => run(async () => setPreview(await api(`/documents/${id}/preview`)));
+  const analyze = () => run(async () => setCad({ _id: id, title: ar ? "تحليل الملف" : "File analysis", data: await api(`/documents/${id}/cad-analysis`, { method: "POST" }) }));
+  const clash = () => run(async () => setCad({ _id: id, title: ar ? "فحص التعارضات" : "Clash check", data: await api(`/documents/${id}/clash-check${otherId ? `?other_id=${Number(otherId)}` : ""}`, { method: "POST" }) }));
+  const loadPreview = () => run(async () => setPreview({ ...(await api<any>(`/documents/${id}/preview`)), _id: id }));
   const newVersion = (f: File) => run(async () => {
     const form = new FormData();
     form.append("file", f);
@@ -130,13 +129,13 @@ function DocDetail({ id, onClose }: { id: number | null; onClose: () => void }) 
               <Button variant="outline" onClick={clash} disabled={busy}><Boxes className="size-4" />{ar ? "افحص" : "Check"}</Button>
             </div>
           )}
-          {cad && (
+          {cad?._id === id && (
             <Card title={cad.title}>
               <p className="mb-2 text-xs text-muted">{ar ? "الأرقام مقروءة من الملف نفسه فقط. أي رسم أو نتيجة تحتاج مراجعة مهندس قبل الاعتماد." : "Figures are read from the file only. Results need an engineer's review before use."}</p>
               <DataView value={cad.data} />
             </Card>
           )}
-          {preview && <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-panel-2 p-3 text-xs">{preview.text || (ar ? "لا يمكن عرض هذا النوع من الملفات" : "No text preview for this file type")}</pre>}
+          {preview?._id === id && <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-panel-2 p-3 text-xs">{preview.text || (ar ? "لا يمكن عرض هذا النوع من الملفات" : "No text preview for this file type")}</pre>}
         </div>
       )}
     </Modal>

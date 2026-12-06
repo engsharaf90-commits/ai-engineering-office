@@ -12,7 +12,7 @@ from app.governance.approvals import ApprovalError, executor
 from app.integrations.base import IntegrationError
 from app.integrations.registry import get_adapter, platform_adapter
 from app.models import (
-    Approval, Campaign, CompanyProfile, ContentItem, Document, Email, EmailDraft, Task, Tender,
+    Approval, BridgeCommand, Campaign, CompanyProfile, ContentItem, Document, Email, EmailDraft, Task, Tender,
 )
 from app.models.enums import TaskStatus as S
 from app.services.storage import storage
@@ -23,6 +23,7 @@ REQUIRED_PARAMS = {
     "issue_client_deliverable": ("task_id", Task), "release_safety_critical": ("task_id", Task),
     "approve_task_deliverable": ("task_id", Task), "delete_document": ("document_id", Document),
     "share_external": ("document_id", Document), "approve_profile_update": ("section_id", CompanyProfile),
+    "desktop_modification": ("command_id", BridgeCommand),
 }
 
 
@@ -207,5 +208,23 @@ def _rej_tender(db: Session, appr: Approval) -> None:
         t.status = "under_review"
 
 
+@executor("desktop_modification")
+def _desktop(db: Session, appr: Approval, p: dict) -> dict:
+    from app.services import bridge
+
+    cmd = db.get(BridgeCommand, p["command_id"])
+    bridge.release(db, cmd)
+    audit(db, "user", "ceo", "bridge.command_released", "bridge_command", cmd.id, command=cmd.action, app=cmd.app)
+    return {"performed": False, "queued_on_desktop_bridge": cmd.id,
+            "note": "Released to the desktop bridge; it runs on a copy of the drawing/model when the PC is online."}
+
+
+def _rej_desktop(db: Session, appr: Approval) -> None:
+    cmd = db.get(BridgeCommand, appr.action["params"]["command_id"])
+    if cmd and cmd.status == "awaiting_approval":
+        cmd.status, cmd.finished_at = "rejected", datetime.now(timezone.utc)
+
+
 REJECTION_HOOKS = {"send_email": _rej_email, "publish_content": _rej_content, "launch_paid_campaign": _rej_campaign,
-                   "approve_profile_update": _rej_profile, "submit_tender": _rej_tender}
+                   "approve_profile_update": _rej_profile, "submit_tender": _rej_tender,
+                   "desktop_modification": _rej_desktop}

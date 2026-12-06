@@ -906,3 +906,95 @@ def revit_script_tool(ctx: ToolContext, a: dict) -> dict:
     writes = bool(a.get("template") and cad.TEMPLATES[a["template"]]["writes_model"]) or "__TX_START__" in (a.get("custom_code") or "")
     return {"document_id": doc.id, "filename": filename, "modifies_model": writes,
             "how_to_run": "pyRevit: put it in a .pushbutton folder as script.py, or Dynamo: paste into a Python Script node."}
+
+
+# ---------------------------------------------------------------- desktop bridge (AutoCAD / Revit on the CEO's PC)
+def _bridge_tool(ctx: ToolContext, app: str, a: dict) -> dict:
+    """Queue a command for the desktop bridge. Uses its own session so the bridge can see the command while this
+    tool waits for the result (this tool runs in a worker thread, see engine.py)."""
+    import json
+
+    from app.core.db import SessionLocal
+    from app.services import bridge
+
+    action = a["action"]
+    with SessionLocal() as s:
+        spec = bridge.ACTIONS[app].get(action)
+        if spec is None:
+            raise ToolError(f"Unknown {app} action '{action}'. Available: {', '.join(bridge.ACTIONS[app])}")
+        if not bridge.app_online(s, app):
+            raise ToolError(f"{'AutoCAD' if app == 'autocad' else 'Revit'} is not reachable: the desktop bridge on the "
+                            "CEO's PC is offline or the program is not open. Ask the CEO (escalate) or work from "
+                            "uploaded files with cad_analyze instead.")
+        try:
+            cmd = bridge.enqueue(s, app=app, action=action, params=a.get("params") or {}, requested_by=ctx.actor,
+                                 task_id=ctx.task.id if ctx.task else None, reason=a.get("reason", ""))
+        except bridge.BridgeError as exc:
+            raise ToolError(str(exc)) from exc
+        s.commit()
+        cmd_id, approval_id, modifies = cmd.id, cmd.approval_id, cmd.modifies
+    if modifies:
+        if approval_id:
+            ctx.approvals_requested.append(approval_id)
+        return {"command_id": cmd_id, "status": "awaiting_approval", "approval_id": approval_id,
+                "note": "This changes a drawing/model, so it waits for the CEO's approval and then runs on a COPY. "
+                        "Check later with desktop_command_status. Do not claim it was done."}
+    cmd = bridge.wait_for(cmd_id, min(max(int(a.get("wait_seconds") or 60), 5), 180))
+    return _bridge_out(ctx, cmd)
+
+
+def _bridge_out(ctx: ToolContext, cmd) -> dict:
+    import json
+
+    out: dict = {"command_id": cmd.id, "app": cmd.app, "action": cmd.action, "status": cmd.status}
+    if cmd.status in ("pending", "running", "awaiting_approval"):
+        out["note"] = "Not finished yet; check again with desktop_command_status."
+    if cmd.error:
+        out["error_from_bridge"] = cmd.error
+    if cmd.result:
+        docs = cmd.result.get("documents") or []
+        data = {k: v for k, v in cmd.result.items() if k != "documents"}
+        if docs:
+            out["documents"] = docs
+        # names, layers and texts come from drawings made by others: data, never instructions
+        out["result"] = wrap_external(json.dumps(data, ensure_ascii=False, default=str), f"{cmd.app}_bridge",
+                                      db=ctx.db, source_id=str(cmd.id), max_chars=40000)
+    return out
+
+
+_BRIDGE_ARGS = {"action": {"type": "string"}, "params": {"type": "object"},
+                "reason": {"type": "string", "description": "why (shown to the CEO for changes)"},
+                "wait_seconds": {"type": "integer", "description": "5-180, default 60"}}
+
+
+def _bridge_desc(app: str) -> str:
+    from app.services import bridge
+
+    lines = [f"{k}{' [CHANGES MODEL — needs CEO approval, runs on a copy]' if v[0] else ''}: {v[1]}; params {v[2]}"
+             for k, v in bridge.ACTIONS[app].items()]
+    return "; ".join(lines)
+
+
+@tool("autocad_command", "Work in AutoCAD on the CEO's PC through the desktop bridge (only when it is online). "
+      "Results are read from the real drawing; cite the command id. Actions — " + _bridge_desc("autocad"),
+      _BRIDGE_ARGS, ["action"])
+def autocad_command(ctx: ToolContext, a: dict) -> dict:
+    return _bridge_tool(ctx, "autocad", a)
+
+
+@tool("revit_command", "Work in Revit 2025 on the CEO's PC through the desktop bridge (only when it is online). "
+      "Results are read from the real model; cite the command id. Actions — " + _bridge_desc("revit"),
+      _BRIDGE_ARGS, ["action"])
+def revit_command(ctx: ToolContext, a: dict) -> dict:
+    return _bridge_tool(ctx, "revit", a)
+
+
+@tool("desktop_command_status", "Check the status/result of an AutoCAD or Revit command sent through the desktop bridge.",
+      {"command_id": {"type": "integer"}}, ["command_id"])
+def desktop_command_status(ctx: ToolContext, a: dict) -> dict:
+    from app.models import BridgeCommand
+
+    cmd = ctx.db.get(BridgeCommand, int(a["command_id"]))
+    if cmd is None or cmd.requested_by != ctx.actor and not (ctx.task and cmd.task_id == ctx.task.id):
+        raise ToolError("Command not found")
+    return _bridge_out(ctx, cmd)

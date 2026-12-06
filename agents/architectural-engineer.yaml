@@ -33,6 +33,9 @@ tools:
 - bim_clash_check
 - cad_generate_dxf
 - revit_script
+- autocad_command
+- revit_command
+- desktop_command_status
 builtin_tools:
 - WebSearch
 - WebFetch

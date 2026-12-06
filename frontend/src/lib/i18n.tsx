@@ -157,7 +157,7 @@ export const ENUM_AR: Record<string, string> = {
   external_email: "إرسال بريد خارجي", social_publishing: "نشر على التواصل", tender_submission: "تقديم مناقصة",
   financial_commitment: "التزام مالي", contractual_decision: "قرار تعاقدي", paid_ads: "إعلانات مدفوعة",
   client_deliverable: "تسليم للعميل", safety_critical: "حسابات حرجة للسلامة", permanent_deletion: "حذف نهائي",
-  external_sharing: "مشاركة خارجية", deliverable_signoff: "اعتماد مُخرج", profile_update: "تحديث ملف الشركة",
+  external_sharing: "مشاركة خارجية", deliverable_signoff: "اعتماد مُخرج", desktop_modification: "تعديل رسم/موديل على جهازك", profile_update: "تحديث ملف الشركة",
 };
 export function useEnum() {
   const { lang } = useI18n();

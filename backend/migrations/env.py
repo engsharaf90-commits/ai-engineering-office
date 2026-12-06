@@ -13,6 +13,11 @@ config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%"
 target_metadata = Base.metadata
 
 
+def include_object(obj, name, type_, reflected, compare_to):
+    # The APScheduler job store table is created by the scheduler, not by our models.
+    return not (type_ == "table" and name == "scheduler_jobs") and not (type_ == "index" and str(name).startswith("ix_scheduler_jobs"))
+
+
 def run_migrations_offline() -> None:
     context.configure(url=config.get_main_option("sqlalchemy.url"), target_metadata=target_metadata,
                       literal_binds=True, dialect_opts={"paramstyle": "named"})
@@ -26,7 +31,7 @@ def run_migrations_online() -> None:
     with connectable.connect() as connection:
         connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         connection.commit()
-        context.configure(connection=connection, target_metadata=target_metadata)
+        context.configure(connection=connection, target_metadata=target_metadata, include_object=include_object)
         with context.begin_transaction():
             context.run_migrations()
 

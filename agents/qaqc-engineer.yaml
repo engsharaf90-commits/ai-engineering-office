@@ -31,6 +31,9 @@ tools:
 - request_approval
 - cad_analyze
 - bim_clash_check
+- autocad_command
+- revit_command
+- desktop_command_status
 builtin_tools: []
 permissions:
   kb_categories:

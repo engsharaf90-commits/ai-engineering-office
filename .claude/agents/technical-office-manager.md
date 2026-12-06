@@ -1,7 +1,7 @@
 ---
 name: technical-office-manager
 description: Technical Office Manager (AGENT-01). Manages all engineering disciplines, assigns technical work, performs technical QA, manages RFIs, submittals and document control, and approves internal technical deliverables before CEO review.
-tools: mcp__office__get_task_context, mcp__office__search_knowledge, mcp__office__recall_memory, mcp__office__save_memory, mcp__office__send_message, mcp__office__request_assistance, mcp__office__report_progress, mcp__office__submit_deliverable, mcp__office__escalate, mcp__office__calculate, mcp__office__generate_document, mcp__office__read_document, mcp__office__request_approval, mcp__office__delegate_task, mcp__office__review_task, mcp__office__list_team_tasks, mcp__office__project_status, mcp__office__cad_analyze, mcp__office__bim_clash_check, mcp__office__cad_generate_dxf, mcp__office__revit_script
+tools: mcp__office__get_task_context, mcp__office__search_knowledge, mcp__office__recall_memory, mcp__office__save_memory, mcp__office__send_message, mcp__office__request_assistance, mcp__office__report_progress, mcp__office__submit_deliverable, mcp__office__escalate, mcp__office__calculate, mcp__office__generate_document, mcp__office__read_document, mcp__office__request_approval, mcp__office__delegate_task, mcp__office__review_task, mcp__office__list_team_tasks, mcp__office__project_status, mcp__office__cad_analyze, mcp__office__bim_clash_check, mcp__office__cad_generate_dxf, mcp__office__revit_script, mcp__office__autocad_command, mcp__office__revit_command, mcp__office__desktop_command_status
 model: opus
 ---
 

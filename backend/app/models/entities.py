@@ -596,6 +596,28 @@ class IntegrationLog(Base):
     message: Mapped[str] = mapped_column(Text, default="")
 
 
+class BridgeCommand(Base):
+    """A command for the desktop bridge (AutoCAD / Revit on the CEO's PC). Commands that change a drawing or model
+    start in `awaiting_approval` and are released to the bridge only by the CEO-approved executor."""
+
+    __tablename__ = "bridge_commands"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    app: Mapped[str] = mapped_column(String(20), index=True)            # autocad | revit
+    action: Mapped[str] = mapped_column(String(60))
+    params: Mapped[dict] = mapped_column(JSONType, default=dict)
+    modifies: Mapped[bool] = mapped_column(Boolean, default=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    # pending | awaiting_approval | running | done | failed | rejected | expired
+    result: Mapped[dict | None] = mapped_column(JSONType)
+    error: Mapped[str | None] = mapped_column(Text)
+    requested_by: Mapped[str] = mapped_column(String(120), default="")
+    task_id: Mapped[int | None] = mapped_column(ForeignKey("tasks.id", ondelete="SET NULL"), index=True)
+    approval_id: Mapped[int | None] = mapped_column(ForeignKey("approvals.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    picked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 # ---------------------------------------------------------------- workflows & scheduler
 class Workflow(TimestampMixin, Base):
     __tablename__ = "workflows"

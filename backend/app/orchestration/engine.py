@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import tempfile
@@ -21,6 +22,7 @@ from app.models import Agent
 from app.orchestration.context import ToolContext
 from app.orchestration.tools import TOOLS, run_tool, to_json
 
+BLOCKING_TOOLS = {"autocad_command", "revit_command"}
 log = logging.getLogger(__name__)
 settings = get_settings()
 EFFORT_BY_TIER = {"high": "high", "balanced": "medium", "low": "low"}
@@ -83,7 +85,10 @@ class ClaudeAgentSDKEngine(AIEngine):
 
             def make(n: str):
                 async def handler(args: dict[str, Any]) -> dict[str, Any]:
-                    out = run_tool(ctx, n, args)
+                    if n in BLOCKING_TOOLS:  # waits for the desktop bridge: keep the event loop free
+                        out = await asyncio.to_thread(run_tool, ctx, n, args)
+                    else:
+                        out = run_tool(ctx, n, args)
                     return {"content": [{"type": "text", "text": to_json(out)}], "is_error": "error" in out}
 
                 return handler

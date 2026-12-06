@@ -68,6 +68,7 @@ class GateType(StrEnum):
     PERMANENT_DELETION = "permanent_deletion"
     EXTERNAL_SHARE = "external_share"
     DELIVERABLE_SIGNOFF = "deliverable_signoff"  # generic CEO sign-off of a task deliverable
+    DESKTOP_MODIFICATION = "desktop_modification"  # change a drawing/model in AutoCAD/Revit on the CEO's PC
 
 
 class ApprovalStatus(StrEnum):

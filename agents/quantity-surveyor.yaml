@@ -30,6 +30,9 @@ tools:
 - request_approval
 - cad_analyze
 - revit_script
+- autocad_command
+- revit_command
+- desktop_command_status
 builtin_tools: []
 permissions:
   kb_categories:

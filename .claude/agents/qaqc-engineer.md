@@ -1,7 +1,7 @@
 ---
 name: qaqc-engineer
 description: QA/QC Engineer (AGENT-02.9). Quality review of engineering deliverables against checklists, standards and the company QMS.
-tools: mcp__office__get_task_context, mcp__office__search_knowledge, mcp__office__recall_memory, mcp__office__save_memory, mcp__office__send_message, mcp__office__request_assistance, mcp__office__report_progress, mcp__office__submit_deliverable, mcp__office__escalate, mcp__office__calculate, mcp__office__generate_document, mcp__office__read_document, mcp__office__review_task, mcp__office__request_approval, mcp__office__cad_analyze, mcp__office__bim_clash_check
+tools: mcp__office__get_task_context, mcp__office__search_knowledge, mcp__office__recall_memory, mcp__office__save_memory, mcp__office__send_message, mcp__office__request_assistance, mcp__office__report_progress, mcp__office__submit_deliverable, mcp__office__escalate, mcp__office__calculate, mcp__office__generate_document, mcp__office__read_document, mcp__office__review_task, mcp__office__request_approval, mcp__office__cad_analyze, mcp__office__bim_clash_check, mcp__office__autocad_command, mcp__office__revit_command, mcp__office__desktop_command_status
 model: opus
 ---
 

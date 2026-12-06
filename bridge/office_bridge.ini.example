@@ -1,0 +1,13 @@
+; AI Engineering Office — desktop bridge settings. Copy this file to office_bridge.ini and fill it in.
+[office]
+; Address of the office. If the office runs on this same PC with Docker: http://localhost:8000
+server_url = http://localhost:8000
+; Create the key in the office: Integrations → Desktop bridge → "Create bridge key" (shown once).
+bridge_key =
+; Where copies and exports are saved. Your original drawings/models are never saved over.
+output_folder = ~/Documents/AI Office
+poll_seconds = 3
+enable_autocad = true
+enable_revit = true
+; pyRevit Routes ports (first Revit window is usually 48884)
+revit_ports = 48884,48885,48886

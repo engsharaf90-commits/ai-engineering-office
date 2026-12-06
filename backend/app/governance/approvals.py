@@ -34,6 +34,7 @@ ACTION_GATES: dict[str, str] = {
     "share_external": GateType.EXTERNAL_SHARE,
     "approve_task_deliverable": GateType.DELIVERABLE_SIGNOFF,
     "approve_profile_update": GateType.CLIENT_DELIVERABLE,
+    "desktop_modification": GateType.DESKTOP_MODIFICATION,
 }
 
 

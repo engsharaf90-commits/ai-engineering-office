@@ -4,7 +4,8 @@
 
 External email · social publishing · tender submission · financial commitments · contractual decisions ·
 paid advertising · client-facing deliverables · safety-critical calculations · permanent deletion ·
-external sharing of confidential documents · company-profile changes.
+external sharing of confidential documents · company-profile changes · changes to drawings/models on the
+CEO's PC through the desktop bridge.
 
 Agents can only *request* these (`request_approval`). Only a user with the **CEO** role can approve, reject or
 request revision. Executors re-check the approval (`assert_approved`) and the action parameters before running,
@@ -35,3 +36,13 @@ refuses to start with example secrets.
 
 Pause/resume any agent · disable any workflow or change its schedule · revoke any integration ·
 **Stop all automation** (top bar) which halts the worker queue and scheduled runs immediately.
+
+## Desktop bridge (AutoCAD / Revit)
+
+- The bridge on the CEO's PC connects outbound only, with a bridge key (stored hashed; shown once; revocable).
+  Revit routes listen on 127.0.0.1 only.
+- Read/export actions never touch the original file (exports are made from a copy). Changes are off by default;
+  when switched on, each change still needs a CEO approval and runs on an `_AI_` copy.
+- Results from drawings/models (layer names, texts, parameter values) are wrapped as external content.
+- The bridge can download only the document named in the command it is running; restricted documents are refused.
+- The kill switch stops the bridge from receiving commands.

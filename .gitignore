@@ -11,3 +11,4 @@ storage/
 coverage/
 frontend/out/
 storage-test/
+bridge/office_bridge.ini
